@@ -37,7 +37,12 @@ class MFModel(nn.Module):
         all_scores = self.global_bias + u_bias + self.movie_biases.weight.squeeze() + dot_products
         return all_scores
 
-    def get_item_vectors(self, item_indices: torch.Tensor):
+    def get_item_vectors(self, item_indices):
         return self.movie_embeddings(item_indices)
 
+    def predict_from_user_vector(self, user_vector, bias_scale = 0.5):
+        dot_products = torch.matmul(self.movie_embeddings.weight, user_vector)
+        raw_scores = self.global_bias + (self.movie_biases.weight.squeeze() * bias_scale)+ dot_products
+        bounded_scores = torch.clamp(raw_scores, min=1.0, max=5.0)
+        return bounded_scores
 

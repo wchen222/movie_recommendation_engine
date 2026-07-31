@@ -16,7 +16,6 @@ else:
 print(f"Using device: {DEVICE}")
 
 # Data preparation
-
 DATA_PATH = "./data/ratings.csv"
 df = pd.read_csv(DATA_PATH)
 
@@ -37,7 +36,6 @@ train_loader, val_loader, test_loader = get_dataloaders(
                                             eval_batch_size=config.EVAL_BATCH_SIZE
                                         )
 # Training Loop
-
 model = MFModel(len(user_idx), len(movie_idx), num_features=config.NUM_FEATURES).to(DEVICE)
 model.global_bias.data.fill_(ratings_df['rating'].mean())
 optimizer = torch.optim.Adam(model.parameters(), lr=config.LEARNING_RATE, weight_decay=config.WEIGHT_DECAY)
@@ -62,7 +60,9 @@ for epoch in range(1, config.EPOCHS + 1):
             'embedding_dim': config.NUM_FEATURES,
             'optimizer_state_dict': optimizer.state_dict(),
             'val_loss': val_loss,
-        }, "saved_models/final_movie_model.pt")
+        },
+            "saved_models/final_movie_model.pt"
+        )
 
     stopper(val_loss)
     if stopper.early_stop:
