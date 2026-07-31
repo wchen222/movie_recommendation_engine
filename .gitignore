@@ -1,9 +1,6 @@
-*
 *.pt
 data/
 *.csv
 
-__pycache__/
-*.pyc
 .venv/
 .env
