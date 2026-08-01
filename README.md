@@ -35,18 +35,17 @@ Getting top K recommendations returned the top predictions after an entire matri
 Cold start user top K recommendations requires us to build our own user embedding vector as it was not fit during training. This $u_{\text{temp}}$ vector is built through summing the weight of all the movies they rated $\times$ the movie feature embedding $x_i$, divided by the sum of all weights plus a tiny epsilon to prevent division by zero errors. The weight of the movies utilizes implicit ratings as well, where weight of the movie is set to 1.0 if it is in their history but not explicitly rated. The formulas are shown here:
 
 
-$$u_{\text{temp}} = \frac{\sum_{i \in \text{history}} w_i \cdot x_i}{\sum_{i \in \text{history}} \vert{}w_i\vert{} + \epsilon}$$
+$$u_{\text{temp}} = \frac{\sum_{i \in \text{history}} w_i \cdot x_i}{\sum_{i \in \text{history}} |w_i| + \epsilon}$$
 
 Where weight $w_i$ for movie $i$ is calculated as:
 
-$$w_i = \begin{cases} r_i - 2.5 & \text{if explicitly rated} \\ 1.0 & \text{if unrated} \end{cases}$$
-
+$$w_i = (r_i - 2.5) \quad \text{if explicitly rated, or } 1.0 \quad \text{if unrated}$$
 
 And my full cold start prediction formula is:
 
 $$\hat{y}_{\text{cold}}^{(i)} = 2.5 \cdot \left( u_{\text{temp}} \cdot x_i \right) + \mu + 0.5 \cdot b_m^{(i)}$$
-Where 2.5 is the amplifier on user history movies and 0.5 is the reducer for movie biases.
 
+Where 2.5 is the amplifier on user history movies and 0.5 is the reducer for movie biases.
 ## Conclusions
 
 My final model reached a MSE of 0.70, where the RMSE and original units mean my predicted ratings were only about 0.8 stars off. Besides looking at strict error ratings, our embeddings had captured movie features enough to make satisfactory cold start recommendations.
