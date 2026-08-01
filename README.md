@@ -39,7 +39,12 @@ $$u_{\text{temp}} = \frac{\sum_{i \in \text{history}} w_i \cdot x_i}{\sum_{i \in
 
 Where weight $w_i$ for movie $i$ is calculated as:
 
-$$w_i = (r_i - 2.5) \quad \text{if explicitly rated, or } 1.0 \quad \text{if unrated}$$
+$$
+w_i = \begin{cases} 
+r_i - 2.5 & \text{if explicitly rated} \\ 
+1.0 & \text{if unrated} 
+\end{cases}
+$$
 
 And my full cold start prediction formula is:
 
