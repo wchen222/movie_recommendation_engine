@@ -31,8 +31,8 @@ class MFModel(nn.Module):
 
     @torch.no_grad()
     def predict_all_scores(self, user_idx):
-        u_vec = self.user_embeddings.weight[user_idx]
-        u_bias = self.user_biases.weight[user_idx].squeeze()
+        u_vec = self.user_embeddings(user_idx)
+        u_bias = self.user_biases(user_idx).squeeze()
         dot_products = torch.matmul(self.movie_embeddings.weight, u_vec)
         all_scores = self.global_bias + u_bias + self.movie_biases.weight.squeeze() + dot_products
         return all_scores
@@ -42,7 +42,7 @@ class MFModel(nn.Module):
 
     def predict_from_user_vector(self, user_vector, bias_scale = 0.5):
         dot_products = torch.matmul(self.movie_embeddings.weight, user_vector)
-        raw_scores = self.global_bias + (self.movie_biases.weight.squeeze() * bias_scale)+ dot_products
+        raw_scores = self.global_bias + (self.movie_biases.weight.squeeze() * bias_scale) + dot_products
         bounded_scores = torch.clamp(raw_scores, min=1.0, max=5.0)
         return bounded_scores
 

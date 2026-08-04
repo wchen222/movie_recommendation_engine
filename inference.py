@@ -4,7 +4,9 @@ import json
 import config
 
 
+@torch.no_grad()
 def predict_rating(raw_user_id, raw_movie_id, model, user_to_idx, movie_to_idx):
+    model.eval()
     u_idx = user_to_idx.get(str(raw_user_id))
     m_idx = movie_to_idx.get(str(raw_movie_id))
     global_bias = model.global_bias.item()
@@ -61,7 +63,17 @@ def _format_top_k(
 
     return recommendations
 
+def _movie_name(df, movie_id):
+    return df.loc[df['movieId'] == movie_id, 'title'].values[0]
 
+
+def _calculate_item_weight(rating):
+    if rating is not None:
+        return float(rating) - 2.5 # midpoint so 0 centered
+    return 1.0
+
+
+@torch.no_grad()
 def get_top_k_recommendations(
         user_id, model, user_to_idx, movie_to_idx, idx_to_movie,movie_dict,user_history, top_k=10
 ):
@@ -76,20 +88,10 @@ def get_top_k_recommendations(
 
     seen_indices = [movie_to_idx[m_id] for m_id in user_history if m_id in movie_to_idx]
     if seen_indices:
-        seen_tensor = torch.tensor(seen_indices, dtype=torch.long, device=all_scores.device)
+        seen_tensor = torch.tensor(seen_indices, dtype=torch.long)
         all_scores[seen_tensor] = float('-inf')
 
     return _format_top_k(all_scores, top_k, idx_to_movie, movie_dict)
-
-
-def movie_name(df, movie_id):
-    return df.loc[df['movieId'] == movie_id, 'title'].values[0]
-
-
-def _calculate_item_weight(rating):
-    if rating is not None:
-        return float(rating) - 2.5 # midpoint so 0 centered
-    return 1.0
 
 
 @torch.no_grad()
@@ -109,7 +111,8 @@ def cold_start_top_k(
     ]
 
     if not valid_items:
-        all_scores = model.global_bias + model.movie_bias.weight.squeeze()
+        # recommend the general popular movies, scores = deviation of movie bias from global bias
+        all_scores = model.global_bias + model.movie_biases.weight.squeeze()
         seen_indices = []
     else:
         seen_indices, weights = zip(*valid_items)
@@ -117,11 +120,12 @@ def cold_start_top_k(
         weights_t = torch.tensor(weights, dtype=torch.float32).unsqueeze(1)
 
         item_vectors = model.get_item_vectors(indices_t)
-        alpha = 2.5
-        u_temp = alpha * ((item_vectors * weights_t).sum(dim=0) / (torch.abs(weights_t).sum() + 1e-8))
+        amp = 2.5
+        u_temp = amp * ((item_vectors * weights_t).sum(dim=0) / (torch.abs(weights_t).sum() + 1e-8))
         all_scores = model.predict_from_user_vector(u_temp)
 
     if seen_indices:
-        all_scores[torch.tensor(seen_indices,dtype=torch.long)] = float('-inf')
+        # move them to the bottom of the list when sorting
+        all_scores[torch.tensor(seen_indices, dtype=torch.long)] = float('-inf')
 
     return _format_top_k(all_scores, top_k, idx_to_movie, movie_dict)
